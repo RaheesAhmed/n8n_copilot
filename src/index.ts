@@ -229,7 +229,8 @@ ${chalk.hex(N8N_ORANGE).bold("  Tips")}
 
           process.stdout.write(chalk.hex(N8N_ORANGE)("  * "));
 
-          let toolSpinner: ReturnType<typeof import("ora").default> | null = null;
+          const ora = (await import("ora")).default;
+          let toolSpinner: ReturnType<typeof ora> | null = null;
 
           for await (const ev of stream as AsyncIterable<{
             event: string;
@@ -270,8 +271,11 @@ ${chalk.hex(N8N_ORANGE).bold("  Tips")}
               const inputPreview = ev.data?.input
                 ? JSON.stringify(ev.data.input).slice(0, 60)
                 : "";
+              if (toolSpinner) {
+                toolSpinner.stop();
+              }
               console.log("");
-              toolSpinner = (await import("ora")).default({
+              toolSpinner = ora({
                 text: chalk.dim(`${currentTool}(${inputPreview}${inputPreview.length >= 60 ? "..." : ""})`),
                 color: "yellow",
                 spinner: "dots",
@@ -280,7 +284,25 @@ ${chalk.hex(N8N_ORANGE).bold("  Tips")}
 
             if (ev.event === "on_tool_end") {
               if (toolSpinner) {
-                toolSpinner.succeed(chalk.dim(`${currentTool}: done`));
+                const rawOut = ev.data?.output as unknown;
+                let out = "";
+                if (typeof rawOut === "string") {
+                  out = rawOut.slice(0, 200).replace(/\n+/g, " ");
+                } else if (rawOut && typeof rawOut === "object") {
+                  const obj = rawOut as Record<string, unknown>;
+                  if (obj.content) {
+                    out = typeof obj.content === "string"
+                      ? String(obj.content).slice(0, 200)
+                      : JSON.stringify(obj.content).slice(0, 200);
+                  } else {
+                    out = JSON.stringify(rawOut).slice(0, 200);
+                  }
+                }
+                const fullOut = ev.data?.output
+                  ? (typeof ev.data.output === "string" ? ev.data.output : JSON.stringify(ev.data.output))
+                  : "";
+                toolSpinner.succeed(chalk.dim(`${currentTool}: ${out}${fullOut.length > 200 ? "..." : ""}`));
+                toolSpinner.stop();
                 toolSpinner = null;
               }
               inTool = false;

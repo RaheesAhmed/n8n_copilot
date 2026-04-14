@@ -18,7 +18,6 @@ build/
 
 # n8n specific
 /.n8ncopilot/
-memory/
 topics/
 config.json
 
