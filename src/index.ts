@@ -294,6 +294,18 @@ ${chalk.hex(N8N_ORANGE).bold("  Tips")}
                     out = typeof obj.content === "string"
                       ? String(obj.content).slice(0, 200)
                       : JSON.stringify(obj.content).slice(0, 200);
+                  } else if (Array.isArray(obj.results) && obj.results.length > 0) {
+                    const extractDomain = (url: string) => {
+                      try {
+                        const u = new URL(url);
+                        return u.hostname.replace(/^www\./, "");
+                      } catch { return url; }
+                    };
+                    const domains = obj.results
+                      .slice(0, 3)
+                      .map((r: unknown) => extractDomain((r as { url?: string }).url || ""))
+                      .filter(Boolean);
+                    out = domains.join(", ") || JSON.stringify(rawOut).slice(0, 200);
                   } else {
                     out = JSON.stringify(rawOut).slice(0, 200);
                   }

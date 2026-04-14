@@ -3,11 +3,17 @@ import readline from "readline";
 import { memory } from "../memory/index.js";
 import { N8N_ORANGE } from "../config/index.js";
 
+let feedbackTurn = 0;
+
 export async function collectFeedback(
   rl: readline.Interface,
   response: string,
 ): Promise<void> {
-  if (!response.includes("workflow") && !response.includes("nodes")) return;
+  const isSubstantive = response.includes("workflow") || response.includes("nodes") || response.includes("node");
+  if (!isSubstantive || response.length < 50) return;
+
+  feedbackTurn++;
+  if (feedbackTurn % 5 !== 0) return;
 
   return new Promise((resolve) => {
     process.stdout.write(
